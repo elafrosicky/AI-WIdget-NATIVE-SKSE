@@ -14,6 +14,21 @@ jobs:
 
       - uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Fix CommonLib hash
+        shell: pwsh
+        run: |
+          git clone -q https://github.com/Monitor221hz/modding-vcpkg-ports "$env:RUNNER_TEMP\ports"
+          $dir = "$env:RUNNER_TEMP\overlay\commonlibsse-ng-fork"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          foreach ($f in 'portfile.cmake', 'vcpkg.json') {
+            git -C "$env:RUNNER_TEMP\ports" show "3f33f7109f6e675919e6815e7ad6d1a1745d0005:$f" |
+              Set-Content "$dir\$f"
+          }
+          $old = 'fb3806482267f2a0d1be1e69f06aa0afea45f2b43c93596eadab070ed6dda0e723e2e2bd92aab483278a49f8bbfbb649ee64b09dce639a135a18c06fe7b9379d'
+          $new = 'a3e3d74a1a2bb024ec48d723cd15b25d831e506cc9be0f2ef743de5eafeca3679e3ad59e9938bdbd434824180d7490abc8c729e54122fb7bd54d6b6a264752fd'
+          (Get-Content "$dir\portfile.cmake" -Raw).Replace($old, $new) | Set-Content "$dir\portfile.cmake"
+          "VCPKG_OVERLAY_PORTS=$env:RUNNER_TEMP\overlay" | Out-File $env:GITHUB_ENV -Append
+
       - name: Configure and build
         shell: pwsh
         run: |
